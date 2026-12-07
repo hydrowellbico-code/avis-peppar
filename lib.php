@@ -23,6 +23,23 @@ if (is_file(__DIR__ . '/seed.json') && !is_file(DATA . '/seeded.flag')) {
   flock($fp, LOCK_UN); fclose($fp);
 }
 
+// Correctif unique : resserre les dates des messages d'exemple après la création du site.
+if (is_file(DATA . '/questions.json') && !is_file(DATA . '/redated.flag')) {
+  file_put_contents(DATA . '/redated.flag', (string)time());
+  $fp = fopen(DATA . '/questions.json', 'c+'); flock($fp, LOCK_EX);
+  $all = json_decode((string)stream_get_contents($fp), true) ?: [];
+  $demo = array_values(array_filter($all, fn($q) => !empty($q['demo'])));
+  usort($demo, fn($a, $b) => $a['at'] <=> $b['at']);
+  $start = strtotime('2026-12-07 19:50:00 UTC'); $end = time() - 120; $n = count($demo);
+  $map = [];
+  foreach ($demo as $i => $q) $map[$q['id']] = (int)($start + ($n > 1 ? ($end - $start) * $i / ($n - 1) : 0));
+  foreach ($all as &$q) if (isset($map[$q['id']])) $q['at'] = $map[$q['id']];
+  unset($q);
+  usort($all, fn($a, $b) => $b['at'] <=> $a['at']);
+  ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($all, JSON_UNESCAPED_UNICODE));
+  flock($fp, LOCK_UN); fclose($fp);
+}
+
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
 function with_json(string $file, callable $fn, $default = []) {
