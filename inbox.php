@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $a = $_POST['a'] ?? '';
   $id = (string)($_POST['id'] ?? '');
   if ($a === 'del') with_json('questions.json', fn($qs) => [array_values(array_filter($qs, fn($q) => $q['id'] !== $id)), null]);
+  if ($a === 'demo') with_json('questions.json', fn($qs) => [array_values(array_filter($qs, fn($q) => empty($q['demo']))), null]);
   if ($a === 'clear') with_json('questions.json', fn($qs) => [[], null]);
   if ($a === 'seen') with_json('questions.json', fn($qs) => [array_map(fn($q) => $q['id'] === $id ? ['seen' => true] + $q : $q, $qs), null]);
   if ($a === 'allseen') with_json('questions.json', fn($qs) => [array_map(fn($q) => ['seen' => true] + $q, $qs), null]);
@@ -91,6 +92,7 @@ main{max-width:760px;margin:auto;padding:22px max(5vw,16px) 60px}
 .q .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px}
 .q .meta span{margin-right:auto}
 .q .meta button{padding:8px 14px;min-height:38px;font-size:14px}
+.tag{font-style:normal;background:#f3e9ec;border-radius:999px;padding:2px 8px}
 .ghost{background:#f3e9ec;color:var(--ink)}
 .empty{text-align:center;color:var(--mute);background:#fff;border-radius:20px;padding:40px 20px}
 details{background:#fff;border-radius:20px;padding:14px 18px;margin-top:22px}
@@ -119,7 +121,10 @@ input[type=text]{width:100%;font:16px Rubik,sans-serif;padding:12px;border:1px s
 <main>
   <div class="bar">
     <h2>Messages reçus (<?= count($qs) ?>)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <?php $nd = count(array_filter($qs, fn($q) => !empty($q['demo']))); if ($nd): ?><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="a" value="demo"><button class="ghost">Supprimer les <?= $nd ?> exemples</button></form><?php endif; ?>
     <?php if ($new): ?><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="a" value="allseen"><button class="ghost">Tout marquer comme lu</button></form><?php endif; ?>
+    </div>
   </div>
   <?php if (!$qs): ?>
     <div class="empty"><b>Pas encore de message.</b><br>Partage ton lien dans ta bio Instagram, TikTok ou ton statut WhatsApp pour en recevoir.</div>
@@ -128,7 +133,7 @@ input[type=text]{width:100%;font:16px Rubik,sans-serif;padding:12px;border:1px s
     <?php foreach ($qs as $q): ?>
     <div class="q<?= empty($q['seen']) ? ' new' : '' ?>" data-id="<?= h($q['id']) ?>">
       <p><?= h($q['t']) ?></p>
-      <div class="meta"><span><?= ago((int)$q['at']) ?></span>
+      <div class="meta"><span><?= ago((int)$q['at']) ?><?= !empty($q['demo']) ? ' · <i class="tag">exemple</i>' : '' ?></span>
         <button type="button" class="card-btn">Carte story</button>
         <button type="button" class="ghost cp">Copier</button>
         <button type="button" class="ghost del">Supprimer</button></div>

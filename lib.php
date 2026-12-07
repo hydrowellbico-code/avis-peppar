@@ -3,13 +3,25 @@
 declare(strict_types=1);
 const DATA = __DIR__ . '/data';
 const MAX_LEN = 300;
-const MAX_STORED = 2000;
+const MAX_STORED = 3000;
 $CFG = require __DIR__ . '/config.php';
 // Clé secrète propre au serveur, créée au premier lancement (jamais dans le code source).
 if (!is_dir(DATA)) mkdir(DATA, 0750, true);
 $secf = DATA . '/secret.txt';
 if (!is_file($secf)) file_put_contents($secf, bin2hex(random_bytes(32)), LOCK_EX);
 $CFG['secret'] = trim((string)file_get_contents($secf));
+
+// Import unique des messages d'exemple (seed.json), pour tester la boîte.
+if (is_file(__DIR__ . '/seed.json') && !is_file(DATA . '/seeded.flag')) {
+  $seed = json_decode((string)file_get_contents(__DIR__ . '/seed.json'), true) ?: [];
+  file_put_contents(DATA . '/seeded.flag', (string)time());
+  $fp = fopen(DATA . '/questions.json', 'c+'); flock($fp, LOCK_EX);
+  $cur = json_decode((string)stream_get_contents($fp), true) ?: [];
+  $all = array_merge($cur, $seed);
+  usort($all, fn($a, $b) => $b['at'] <=> $a['at']);
+  ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($all, JSON_UNESCAPED_UNICODE));
+  flock($fp, LOCK_UN); fclose($fp);
+}
 
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
