@@ -122,7 +122,6 @@ input[type=text]{width:100%;font:16px Rubik,sans-serif;padding:12px;border:1px s
   <div class="bar">
     <h2>Messages reçus (<?= count($qs) ?>)</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <?php $nd = count(array_filter($qs, fn($q) => !empty($q['demo']))); if ($nd): ?><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="a" value="demo"><button class="ghost">Supprimer les <?= $nd ?> exemples</button></form><?php endif; ?>
     <?php if ($new): ?><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="a" value="allseen"><button class="ghost">Tout marquer comme lu</button></form><?php endif; ?>
     </div>
   </div>
@@ -133,7 +132,7 @@ input[type=text]{width:100%;font:16px Rubik,sans-serif;padding:12px;border:1px s
     <?php foreach ($qs as $q): ?>
     <div class="q<?= empty($q['seen']) ? ' new' : '' ?>" data-id="<?= h($q['id']) ?>">
       <p><?= h($q['t']) ?></p>
-      <div class="meta"><span><?= ago((int)$q['at']) ?><?= !empty($q['demo']) ? ' · <i class="tag">exemple</i>' : '' ?></span>
+      <div class="meta"><span><?= ago((int)$q['at']) ?></span>
         <button type="button" class="card-btn">Carte story</button>
         <button type="button" class="ghost cp">Copier</button>
         <button type="button" class="ghost del">Supprimer</button></div>
