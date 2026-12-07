@@ -1,0 +1,41 @@
+<?php
+// Helpers partagés : stockage JSON verrouillé, réglages, échappement.
+declare(strict_types=1);
+const DATA = __DIR__ . '/data';
+const MAX_LEN = 300;
+const MAX_STORED = 2000;
+$CFG = require __DIR__ . '/config.php';
+// Clé secrète propre au serveur, créée au premier lancement (jamais dans le code source).
+if (!is_dir(DATA)) mkdir(DATA, 0750, true);
+$secf = DATA . '/secret.txt';
+if (!is_file($secf)) file_put_contents($secf, bin2hex(random_bytes(32)), LOCK_EX);
+$CFG['secret'] = trim((string)file_get_contents($secf));
+
+function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+
+function with_json(string $file, callable $fn, $default = []) {
+  if (!is_dir(DATA)) mkdir(DATA, 0750, true);
+  $fp = fopen(DATA . "/$file", 'c+');
+  flock($fp, LOCK_EX);
+  $raw = stream_get_contents($fp);
+  $val = $raw ? json_decode($raw, true) : $default;
+  if (!is_array($val)) $val = $default;
+  [$new, $ret] = $fn($val);
+  if ($new !== null) {
+    ftruncate($fp, 0); rewind($fp);
+    fwrite($fp, json_encode($new, JSON_UNESCAPED_UNICODE));
+    fflush($fp);
+  }
+  flock($fp, LOCK_UN); fclose($fp);
+  return $ret;
+}
+function read_json(string $file, $default = []) { return with_json($file, fn($v) => [null, $v], $default); }
+
+function settings(): array {
+  $s = read_json('settings.json');
+  return [
+    'name'   => $s['name']   ?? 'moi',
+    'prompt' => $s['prompt'] ?? 'Envoie-moi un message anonyme',
+    'open'   => $s['open']   ?? true,
+  ];
+}
