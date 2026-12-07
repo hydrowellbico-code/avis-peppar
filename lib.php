@@ -40,6 +40,19 @@ if (is_file(DATA . '/questions.json') && !is_file(DATA . '/redated.flag')) {
   flock($fp, LOCK_UN); fclose($fp);
 }
 
+// Correctif unique : remplace le texte des messages d'exemple par des formulations plus naturelles.
+if (is_file(__DIR__ . '/seed2.json') && is_file(DATA . '/questions.json') && !is_file(DATA . '/rewritten.flag')) {
+  file_put_contents(DATA . '/rewritten.flag', (string)time());
+  $texts = json_decode((string)file_get_contents(__DIR__ . '/seed2.json'), true) ?: [];
+  $fp = fopen(DATA . '/questions.json', 'c+'); flock($fp, LOCK_EX);
+  $all = json_decode((string)stream_get_contents($fp), true) ?: [];
+  $i = 0;
+  foreach ($all as &$q) if (!empty($q['demo']) && isset($texts[$i])) $q['t'] = $texts[$i++];
+  unset($q);
+  ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($all, JSON_UNESCAPED_UNICODE));
+  flock($fp, LOCK_UN); fclose($fp);
+}
+
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
 function with_json(string $file, callable $fn, $default = []) {

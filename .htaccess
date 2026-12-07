@@ -4,7 +4,7 @@ Require all denied
 <Files "lib.php">
 Require all denied
 </Files>
-<FilesMatch "^(seed\.json|\.gitignore)$">
+<FilesMatch "^(seed2?\.json|\.gitignore)$">
 Require all denied
 </FilesMatch>
 RedirectMatch 404 /\.git
